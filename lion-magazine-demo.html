@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雄獅旅遊 — 會員數位專刊後台</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icon CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lion: {
+                            red: '#E60012',
+                            'red-dark': '#C80010',
+                            dark: '#0F172A',
+                            surface: '#F8FAFC',
+                            border: '#E2E8F0'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- Toast 訊息通知元件 -->
+    <div id="toast" class="fixed top-5 right-5 z-[100] transform translate-y-[-150%] opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 text-sm">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message">操作成功</span>
+    </div>
+
+    <!-- 頂部系統導覽列 (Header) -->
+    <header class="bg-white border-b border-slate-200 px-8 py-3.5 flex justify-between items-center sticky top-0 z-40 shadow-xs">
+        <div class="flex items-center gap-4">
+            <!-- 官方雄獅旅遊 Logo 圖片 -->
+            <img src="雄獅logo.png" alt="雄獅旅遊" class="h-7 object-contain">
+            <div class="h-5 w-px bg-slate-200"></div>
+            <span class="font-bold text-base text-slate-900 tracking-tight">會員數位專刊後台</span>
+        </div>
+
+        <div class="flex items-center gap-4 text-sm">
+            <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center border border-slate-300 text-xs">
+                SS
+            </div>
+            <div>
+                <div class="font-bold text-slate-800 text-xs">Hello, <span class="text-lion-red font-bold">SS</span></div>
+                <div class="text-[11px] text-slate-400">系統管理員</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 min-h-[calc(100vh-61px)]">
+
+        <!-- 左側主選單 Sidebar -->
+        <aside class="w-64 bg-[#0f172a] text-slate-300 flex flex-col p-4 flex-shrink-0 select-none shadow-xl">
+            <div class="space-y-6">
+                <!-- 1. 專刊內容營運 -->
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5 px-3">專刊內容營運</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchTab('article-list')" id="nav-article-list" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                            <i class="fa-solid fa-file-lines w-4 text-center"></i> 專刊文章管理
+                        </button>
+                        <button onclick="switchTab('category')" id="nav-category" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all bg-lion-red text-white shadow-sm">
+                            <i class="fa-solid fa-layer-group w-4 text-center"></i> 專刊欄目分類
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- 2. 受眾與數據分析 -->
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5 px-3">受眾與數據分析</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchTab('audience-list')" id="nav-audience-list" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                            <i class="fa-solid fa-users-gear w-4 text-center"></i> 會員受眾管理
+                        </button>
+                        <button onclick="switchTab('blacklist')" id="nav-blacklist" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                            <i class="fa-solid fa-user-slash w-4 text-center"></i> 會員黑名單管理
+                        </button>
+                        <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                            <i class="fa-solid fa-chart-pie w-4 text-center"></i> 報表數據分析
+                            <span class="ml-auto text-[10px] bg-amber-900/60 text-amber-300 font-bold px-2 py-0.5 rounded border border-amber-700/50">Phase 2</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- 3. 系統安全設定 -->
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5 px-3">系統安全設定</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchTab('accounts-list')" id="nav-accounts-list" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                            <i class="fa-solid fa-user-shield w-4 text-center"></i> 帳號權限管理
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右側主要內容展現區 -->
+        <main class="flex-1 bg-[#f1f3f5] p-6 custom-scrollbar overflow-y-auto relative">
+
+            <!-- ========================================== -->
+            <!-- 1. 專刊文章管理 — 列表頁 View (5 筆範例) -->
+            <!-- ========================================== -->
+            <section id="view-article-list" class="tab-view space-y-4 hidden">
+                <div class="bg-[#eee] p-4 rounded-md border border-slate-200/60 flex items-end justify-between gap-4">
+                    <div class="flex items-center gap-4 flex-1">
+                        <div class="w-64">
+                            <label class="block text-xs text-slate-500 font-medium mb-1">文章名稱</label>
+                            <input type="text" placeholder="請輸入文章名稱" class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-slate-500">
+                        </div>
+                        <div class="w-48">
+                            <label class="block text-xs text-slate-500 font-medium mb-1">分類</label>
+                            <select class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none">
+                                <option>全部</option>
+                                <option>01 封面主題</option>
+                                <option>02 深度特企</option>
+                                <option>03 達人專欄</option>
+                                <option>04 風格選品</option>
+                                <option>05 行前工具</option>
+                            </select>
+                        </div>
+                        <div class="w-48">
+                            <label class="block text-xs text-slate-500 font-medium mb-1">狀態</label>
+                            <select class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none">
+                                <option>全部</option>
+                                <option>上架</option>
+                                <option>下架</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="bg-[#111] hover:bg-black text-white text-sm font-medium px-6 py-1.5 rounded transition">搜尋</button>
+                </div>
+
+                <div class="bg-white rounded-md border border-slate-300/80 shadow-xs overflow-hidden">
+                    <div class="bg-[#f4f5f7] px-6 py-6 border-b border-slate-200/80 flex justify-end items-center">
+                        <button onclick="openArticleEditor()" class="bg-[#ff9800] hover:bg-amber-600 text-white text-sm font-medium px-4 py-1.5 rounded transition shadow-xs">
+                            新增文章
+                        </button>
+                    </div>
+
+                    <table class="w-full text-left text-sm text-slate-800">
+                        <thead class="bg-[#f4f5f7] border-b border-slate-200/80 text-slate-700 font-medium">
+                            <tr>
+                                <th class="py-3 px-6 w-[45%]">文章名稱</th>
+                                <th class="py-3 px-6 w-[20%]">分類</th>
+                                <th class="py-3 px-6 w-[15%]">顯示上架時間</th>
+                                <th class="py-3 px-6 w-[10%]">狀態</th>
+                                <th class="py-3 px-6 w-[10%] text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">【極致極光】破冰船與極光玻璃木屋 12 天全紀錄</td>
+                                <td class="py-3.5 px-6 text-slate-600">02 深度特企</td>
+                                <td class="py-3.5 px-6 text-slate-600 font-mono text-xs">2026-04-30</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">上架</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openArticleEditor('【極致極光】破冰船與極光玻璃木屋 12 天全紀錄')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">【鳴日號】頂級鐵道美學：縱谷四季奢華慢行</td>
+                                <td class="py-3.5 px-6 text-slate-600">06 會員專屬</td>
+                                <td class="py-3.5 px-6 text-slate-600 font-mono text-xs">2026-03-27</td>
+                                <td class="py-3.5 px-6"><span class="text-slate-400 font-normal">下架</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openArticleEditor('【鳴日號】頂級鐵道美學：縱谷四季奢華慢行')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">帶爸媽去北海道：三代同堂不累秋楓秘境指南</td>
+                                <td class="py-3.5 px-6 text-slate-600">01 封面主題</td>
+                                <td class="py-3.5 px-6 text-slate-600 font-mono text-xs">2026-03-26</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">上架</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openArticleEditor('帶爸媽去北海道：三代同堂不累秋楓秘境指南')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">達人帶路：隱藏版關西古都私房賞楓小徑</td>
+                                <td class="py-3.5 px-6 text-slate-600">03 達人專欄</td>
+                                <td class="py-3.5 px-6 text-slate-600 font-mono text-xs">2026-03-23</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">上架</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openArticleEditor('達人帶路：隱藏版關西古都私房賞楓小徑')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">【風格選品】嚴選星野集團星級旅宿 獨家限量體驗</td>
+                                <td class="py-3.5 px-6 text-slate-600">04 風格選品</td>
+                                <td class="py-3.5 px-6 text-slate-600 font-mono text-xs">2026-02-20</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">上架</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openArticleEditor('【風格選品】嚴選星野集團星級旅宿 獨家限量體驗')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center gap-1.5 text-xs text-slate-600 pt-1">
+                    <button class="w-7 h-7 rounded bg-[#111] text-white font-bold flex items-center justify-center">1</button>
+                    <button class="w-7 h-7 rounded border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center">2</button>
+                    <span class="ml-2 text-slate-500 font-medium">共 5 筆</span>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 2. 全頁面文章編輯器 View (100% 比對 image_682f1c.png) -->
+            <!-- ========================================== -->
+            <section id="view-article-editor" class="tab-view pb-20 hidden">
+                <div class="border-b border-slate-300 pb-4 mb-6">
+                    <div class="flex items-center gap-2 text-xs text-slate-400 mb-2">
+                        <span>內容管理</span>
+                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                        <span>文章管理</span>
+                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                        <span id="breadcrumb-editor-title">新增文章</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <h1 id="article-editor-title-display" class="text-[22px] font-bold text-slate-900 tracking-tight">新增文章</h1>
+                        <div class="flex gap-3">
+                            <button onclick="closeArticleEditor()" class="px-5 py-2 bg-slate-200 text-slate-700 rounded text-sm font-bold hover:bg-slate-300 transition">返回列表</button>
+                            <button onclick="saveArticleEditor()" class="px-6 py-2 bg-[#ff9800] text-white rounded text-sm font-bold hover:bg-amber-600 transition shadow-sm">儲存</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-slate-200 p-8 shadow-sm">
+                    <h2 class="text-base font-bold text-slate-900 mb-6">基本內容</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">文章標題<span class="text-[#ff9800] ml-0.5">*</span></label>
+                            <input id="field-article-title" type="text" placeholder="請輸入文章標題" class="w-full border border-slate-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-500 placeholder-slate-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">發布日期<span class="text-[#ff9800] ml-0.5">*</span></label>
+                            <div class="relative w-[280px]">
+                                <i class="fa-regular fa-calendar absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                                <input type="text" placeholder="年 / 月 / 日" class="w-full border border-slate-300 rounded pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-slate-500 placeholder-slate-400">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">代表圖<span class="text-[#ff9800] ml-0.5">*</span></label>
+                            <button class="bg-[#111] hover:bg-black text-white text-[13px] font-medium px-4 py-2 rounded mb-3 transition">上傳圖片</button>
+                            <div class="w-[420px] h-[240px] border border-slate-200 bg-white shadow-sm flex justify-center items-center"></div>
+                            <div class="text-[12px] text-[#ff9800] font-medium mt-2">圖片尺寸 600 x 338，圖片上傳限制5MB，格式限png、jpg、gif。</div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">文章分類<span class="text-[#ff9800] ml-0.5">*</span></label>
+                            <div class="relative w-[280px]">
+                                <select class="w-full border border-slate-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-500 bg-white appearance-none text-slate-700">
+                                    <option>請選擇</option>
+                                    <option>01 封面主題</option>
+                                    <option>02 深度特企</option>
+                                    <option>03 達人專欄</option>
+                                    <option>04 風格選品</option>
+                                    <option>05 行前工具</option>
+                                    <option>06 會員專屬</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">文章內容</label>
+                            <div class="border border-slate-300 bg-white rounded-sm overflow-hidden">
+                                <div class="flex flex-wrap items-center gap-1 border-b border-slate-300 px-2 py-1.5 bg-[#fafafa]">
+                                    <div class="flex items-center hover:bg-slate-200 cursor-pointer px-2 py-1 rounded text-sm text-slate-700"><span>Paragraph</span><i class="fa-solid fa-chevron-down text-[10px] ml-6 text-slate-500"></i></div>
+                                    <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-end gap-1 text-slate-700"><span class="font-serif font-bold text-base leading-none border-b-[3px] border-slate-700 h-[18px]">A</span><i class="fa-solid fa-chevron-down text-[9px] mb-[3px]"></i></button>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-end gap-1 text-slate-700"><span class="font-serif font-bold text-xs bg-slate-700 text-white px-0.5 leading-tight h-[18px] flex items-center">A</span><i class="fa-solid fa-chevron-down text-[9px] mb-[3px]"></i></button>
+                                    <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded font-serif font-bold text-slate-700 text-[15px]">B</button>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded font-serif italic text-slate-700 text-[15px]">I</button>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded font-serif underline text-slate-700 text-[15px]">U</button>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded text-slate-700 text-sm"><i class="fa-solid fa-quote-left"></i></button>
+                                    <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-center gap-1 text-slate-700"><i class="fa-solid fa-list-ul"></i><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-center gap-1 text-slate-700"><i class="fa-solid fa-list-ol"></i><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                                    <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded text-slate-700 text-sm"><i class="fa-solid fa-outdent"></i></button>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded text-slate-700 text-sm"><i class="fa-solid fa-indent"></i></button>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-center gap-1 text-slate-700"><i class="fa-solid fa-align-left"></i><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                                    <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded text-slate-700 text-sm"><i class="fa-regular fa-image"></i></button>
+                                    <button class="px-1.5 py-1 hover:bg-slate-200 rounded flex items-center gap-1 text-slate-700"><i class="fa-solid fa-video"></i><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                                    <button class="w-7 h-7 hover:bg-slate-200 rounded text-slate-700 text-sm"><i class="fa-solid fa-link"></i></button>
+                                </div>
+                                <textarea class="w-full h-[280px] p-4 text-sm focus:outline-none resize-y" placeholder="請在此撰寫文章專刊內文..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-slate-100 border border-slate-200 p-6 rounded-md shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 border-l-4 border-[#ff9800] pl-2.5 mb-4">系統進階設定 (雄獅專屬)</h2>
+                    <div class="grid grid-cols-2 gap-8">
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">B2C 行程預訂卡片綁定</label>
+                            <input type="text" placeholder="例如：https://travel.liontech.com.tw/detail?sCode=26EUR12" class="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-slate-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">🔒 受眾解鎖門檻 (L.I.O.N)</label>
+                            <div class="flex gap-4 pt-1">
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-red-600"> 🦁 Lion</label>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-red-600"> 👑 Imperial</label>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-red-600"> Omni</label>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-red-600"> Nova</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 3. 專刊欄目分類 View (搜尋列完全比照專刊文章樣式) -->
+            <!-- ========================================== -->
+            <section id="view-category" class="tab-view space-y-4">
+                
+                <!-- 頂部獨立搜尋列 (完全比照專刊文章 bg-[#eee] p-4) -->
+                <div class="bg-[#eee] p-4 rounded-md border border-slate-200/60 flex items-end justify-between gap-4">
+                    <div class="flex items-center gap-4 flex-1">
+                        <div class="w-64">
+                            <label class="block text-xs text-slate-500 font-medium mb-1">分類名稱</label>
+                            <input type="text" placeholder="請輸入分類名稱" class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-slate-500">
+                        </div>
+                        <div class="w-48">
+                            <label class="block text-xs text-slate-500 font-medium mb-1">狀態</label>
+                            <select class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none">
+                                <option>全部</option>
+                                <option>啟用</option>
+                                <option>停用</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="bg-[#111] hover:bg-black text-white text-sm font-medium px-6 py-1.5 rounded transition">搜尋</button>
+                </div>
+
+                <!-- 統合大卡片 (含新增按鈕灰底區與表格) -->
+                <div class="bg-white rounded-md border border-slate-300/80 shadow-xs overflow-hidden">
+                    <div class="bg-[#f4f5f7] px-6 py-6 border-b border-slate-200/80 flex justify-end items-center">
+                        <button onclick="openCategoryEditor()" class="bg-[#ff9800] hover:bg-amber-600 text-white text-sm font-medium px-4 py-1.5 rounded transition shadow-xs">
+                            新增分類
+                        </button>
+                    </div>
+
+                    <table class="w-full text-left text-sm text-slate-800">
+                        <thead class="bg-[#f4f5f7] border-b border-slate-200/80 text-slate-700 font-medium">
+                            <tr>
+                                <th class="py-3 px-6 w-[45%]">分類名稱</th>
+                                <th class="py-3 px-6 w-[20%]">文章數量</th>
+                                <th class="py-3 px-6 w-[15%]">狀態</th>
+                                <th class="py-3 px-6 w-[20%] text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">01 封面主題 (Cover Story)</td>
+                                <td class="py-3.5 px-6 text-slate-700 font-mono">142</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">啟用</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openCategoryEditor('01 封面主題 (Cover Story)')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">02 深度特企 (In-depth Special)</td>
+                                <td class="py-3.5 px-6 text-slate-700 font-mono">86</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">啟用</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openCategoryEditor('02 深度特企 (In-depth Special)')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">03 達人專欄 (Expert Column)</td>
+                                <td class="py-3.5 px-6 text-slate-700 font-mono">215</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">啟用</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openCategoryEditor('03 達人專欄 (Expert Column)')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">04 風格選品 (Lifestyle & Hotel)</td>
+                                <td class="py-3.5 px-6 text-slate-700 font-mono">94</td>
+                                <td class="py-3.5 px-6"><span class="text-emerald-600 font-bold">啟用</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openCategoryEditor('04 風格選品 (Lifestyle & Hotel)')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-6 font-normal text-slate-900">05 行前工具 (Travel Checklist)</td>
+                                <td class="py-3.5 px-6 text-slate-700 font-mono">68</td>
+                                <td class="py-3.5 px-6"><span class="text-slate-400 font-normal">停用</span></td>
+                                <td class="py-3.5 px-6 text-center"><button onclick="openCategoryEditor('05 行前工具 (Travel Checklist)')" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pt-1 text-xs text-slate-500 font-medium">共 5 筆</div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 3.5 新增/編輯欄目分類 View (100% 比對 image_68b67f.png) -->
+            <!-- ========================================== -->
+            <section id="view-category-editor" class="tab-view space-y-6 hidden pb-20">
+                <div class="border-b border-slate-300 pb-4 mb-6">
+                    <div class="flex items-center gap-2 text-xs text-slate-400 mb-2">
+                        <span>內容管理</span>
+                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                        <span>文章分類管理</span>
+                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                        <span id="breadcrumb-category-editor-title">新增分類</span>
+                    </div>
+                    <h1 id="category-editor-title-display" class="text-[22px] font-bold text-slate-900 tracking-tight">新增分類</h1>
+                </div>
+
+                <div class="bg-white border border-slate-200 p-8 shadow-sm">
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">分類名稱<span class="text-[#ff9800] ml-0.5">*</span></label>
+                            <input id="field-category-name" type="text" placeholder="請輸入分類名稱" class="w-full border border-slate-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-500 placeholder-slate-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-[13px] font-bold text-slate-600 mb-1.5">分類封面</label>
+                            <button class="bg-[#111] hover:bg-black text-white text-[13px] font-medium px-4 py-2 rounded mb-3 transition">上傳圖片</button>
+
+                            <div class="w-[400px] h-[225px] border border-slate-200 bg-white shadow-sm flex justify-center items-center"></div>
+                            <div class="text-[12px] text-[#ff9800] font-medium mt-2">圖片尺寸 400 x 225，圖片上傳限制5MB，格式限png、jpg、gif。</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3 pt-4">
+                    <button onclick="closeCategoryEditor()" class="px-6 py-2 bg-white border border-slate-300 text-slate-700 rounded text-sm font-bold hover:bg-slate-50 transition">取消</button>
+                    <button onclick="saveCategoryEditor()" class="px-6 py-2 bg-[#ff9800] text-white rounded text-sm font-bold hover:bg-amber-600 transition shadow-sm">儲存</button>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 4. 會員受眾管理 — 列表 View (5 筆範例) -->
+            <!-- ========================================== -->
+            <section id="view-audience-list" class="tab-view space-y-6 hidden">
+                <div class="flex justify-between items-end border-b border-slate-200/80 pb-4">
+                    <div>
+                        <div class="text-xs text-slate-400 mb-1">受眾與數據分析</div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">會員受眾管理</h1>
+                    </div>
+                    <button onclick="openAudienceEditor()" class="bg-[#ff9800] hover:bg-amber-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition shadow-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>新增受眾條件</span>
+                    </button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap gap-3 items-center justify-between">
+                    <div class="flex flex-wrap items-center gap-3 flex-1">
+                        <div class="relative min-w-[280px]">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" placeholder="搜尋受眾名稱、條件標籤..." class="w-full bg-slate-100/70 border-none rounded-xl pl-9 pr-3 py-2 text-sm text-slate-700 focus:outline-none">
+                        </div>
+                        <select class="bg-slate-100/70 border-none rounded-xl px-4 py-2 text-sm text-slate-700">
+                            <option>所有受眾類型 (自訂/匯入)</option>
+                            <option>自訂條件圈選</option>
+                            <option>匯入名單</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <table class="w-full text-left text-sm text-slate-700">
+                        <thead class="bg-slate-50/50 border-b border-slate-200/80 text-slate-800 font-bold">
+                            <tr>
+                                <th class="py-3.5 px-4 w-12 text-center">#</th>
+                                <th class="py-3.5 px-4">受眾包名稱</th>
+                                <th class="py-3.5 px-4">受眾類型</th>
+                                <th class="py-3.5 px-4">設定條件摘要 / 標籤</th>
+                                <th class="py-3.5 px-4">預估受眾人數</th>
+                                <th class="py-3.5 px-4">最後更新時間</th>
+                                <th class="py-3.5 px-4">狀態</th>
+                                <th class="py-3.5 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 text-center text-slate-400 font-mono text-sm">01</td>
+                                <td class="py-4 px-4 font-bold text-slate-900 text-sm">熟齡北歐極光高潛力受眾<div class="text-xs text-slate-400 font-normal mt-0.5">建立者: Joseph</div></td>
+                                <td class="py-4 px-4"><span class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-xs">自訂條件</span></td>
+                                <td class="py-4 px-4 text-xs text-slate-600"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700 mr-1">🦁 Lion / Imperial 級</span><span class="text-blue-600 font-bold mr-1">AND</span><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700 mr-1">專刊閱讀 > 10分鐘</span><span class="text-red-600 font-bold mr-1">NOT</span><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">近3月已購極光</span></td>
+                                <td class="py-4 px-4 font-mono font-bold text-slate-900">22,450 人</td>
+                                <td class="py-4 px-4 text-xs font-mono text-slate-400">2026-11-01 10:15</td>
+                                <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 text-emerald-600 font-bold text-sm"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>已啟用</span></td>
+                                <td class="py-4 px-4 text-center"><button onclick="openAudienceEditor('熟齡北歐極光高潛力受眾')" class="bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">編輯條件</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 text-center text-slate-400 font-mono text-sm">02</td>
+                                <td class="py-4 px-4 font-bold text-slate-900 text-sm">鳴日號 VIP 貴賓邀請名單<div class="text-xs text-slate-400 font-normal mt-0.5">建立者: SS</div></td>
+                                <td class="py-4 px-4"><span class="bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-0.5 rounded-full font-bold text-xs">匯入名單</span></td>
+                                <td class="py-4 px-4 text-xs text-slate-600"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">檔案: mingri_vip_2026.csv (3,800筆)</span></td>
+                                <td class="py-4 px-4 font-mono font-bold text-slate-900">3,800 人</td>
+                                <td class="py-4 px-4 text-xs font-mono text-slate-400">2026-10-25 16:30</td>
+                                <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 text-emerald-600 font-bold text-sm"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>已啟用</span></td>
+                                <td class="py-4 px-4 text-center"><button onclick="openAudienceEditor('鳴日號 VIP 貴賓邀請名單')" class="bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">編輯條件</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 text-center text-slate-400 font-mono text-sm">03</td>
+                                <td class="py-4 px-4 font-bold text-slate-900 text-sm">日本賞楓深度興趣族群<div class="text-xs text-slate-400 font-normal mt-0.5">建立者: Lion_CRM</div></td>
+                                <td class="py-4 px-4"><span class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-xs">自訂條件</span></td>
+                                <td class="py-4 px-4 text-xs text-slate-600"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700 mr-1">瀏覽賞楓專刊 > 3次</span><span class="text-blue-600 font-bold mr-1">AND</span><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">購物車有日本行程</span></td>
+                                <td class="py-4 px-4 font-mono font-bold text-slate-900">15,200 人</td>
+                                <td class="py-4 px-4 text-xs font-mono text-slate-400">2026-10-20 14:00</td>
+                                <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 text-emerald-600 font-bold text-sm"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>已啟用</span></td>
+                                <td class="py-4 px-4 text-center"><button onclick="openAudienceEditor('日本賞楓深度興趣族群')" class="bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">編輯條件</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 text-center text-slate-400 font-mono text-sm">04</td>
+                                <td class="py-4 px-4 font-bold text-slate-900 text-sm">星野集團奢華旅宿潛客<div class="text-xs text-slate-400 font-normal mt-0.5">建立者: Joseph</div></td>
+                                <td class="py-4 px-4"><span class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-xs">自訂條件</span></td>
+                                <td class="py-4 px-4 text-xs text-slate-600"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700 mr-1">👑 Imperial 級</span><span class="text-blue-600 font-bold mr-1">AND</span><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">收藏星野專刊文章</span></td>
+                                <td class="py-4 px-4 font-mono font-bold text-slate-900">6,100 人</td>
+                                <td class="py-4 px-4 text-xs font-mono text-slate-400">2026-10-18 09:30</td>
+                                <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 text-emerald-600 font-bold text-sm"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>已啟用</span></td>
+                                <td class="py-4 px-4 text-center"><button onclick="openAudienceEditor('星野集團奢華旅宿潛客')" class="bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">編輯條件</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-4 px-4 text-center text-slate-400 font-mono text-sm">05</td>
+                                <td class="py-4 px-4 font-bold text-slate-900 text-sm">歐洲自駕行前關懷受眾<div class="text-xs text-slate-400 font-normal mt-0.5">建立者: Lion_Marketing</div></td>
+                                <td class="py-4 px-4"><span class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-xs">自訂條件</span></td>
+                                <td class="py-4 px-4 text-xs text-slate-600"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">近 1 個月購買歐洲自由行</span></td>
+                                <td class="py-4 px-4 font-mono font-bold text-slate-900">4,350 人</td>
+                                <td class="py-4 px-4 text-xs font-mono text-slate-400">2026-10-15 11:20</td>
+                                <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 text-slate-400 font-normal text-sm"><span class="w-2 h-2 rounded-full bg-slate-300"></span>已停用</span></td>
+                                <td class="py-4 px-4 text-center"><button onclick="openAudienceEditor('歐洲自駕行前關懷受眾')" class="bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">編輯條件</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-4 py-3.5 bg-slate-50/50 border-t border-slate-200/80 text-sm text-slate-500">
+                        共 5 筆已設定受眾
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 5. 會員受眾管理 — 圈選編輯頁 View -->
+            <!-- ========================================== -->
+            <section id="view-audience-editor" class="tab-view space-y-6 hidden">
+                <div class="flex justify-between items-center border-b border-slate-200/80 pb-4">
+                    <div class="flex items-center gap-3">
+                        <button onclick="closeAudienceEditor()" class="w-8 h-8 rounded-xl bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700 transition"><i class="fa-solid fa-arrow-left text-xs"></i></button>
+                        <div>
+                            <div class="text-xs text-slate-400 mb-0.5">受眾與數據分析 / 受眾圈選</div>
+                            <h1 id="audience-editor-title-display" class="text-xl font-bold text-slate-900 tracking-tight">新增受眾條件</h1>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="closeAudienceEditor()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-300 transition">取消</button>
+                        <button onclick="saveAudienceEditor()" class="px-5 py-2 bg-lion-red text-white rounded-xl text-sm font-bold hover:bg-lion-red-dark transition shadow-md shadow-red-500/20">儲存受眾設定</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">受眾包名稱 *</label>
+                        <input id="field-audience-name" type="text" placeholder="例如：熟齡北歐極光高潛力受眾" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium focus:outline-none focus:border-lion-red">
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold mb-2">受眾類型</div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <label class="border-2 border-blue-500 bg-blue-50/40 p-4 rounded-xl flex items-start gap-3 cursor-pointer">
+                                <input type="radio" name="audience_type" checked class="mt-1 accent-blue-600">
+                                <div><div class="font-bold text-slate-900 text-sm">自訂條件</div><div class="text-xs text-slate-500 mt-0.5">系統會於指定時間開始自動圈選符合雄獅條件的受眾</div></div>
+                            </label>
+                            <label class="border border-slate-200 bg-white p-4 rounded-xl flex items-start gap-3 cursor-pointer hover:bg-slate-50 transition">
+                                <input type="radio" name="audience_type" class="mt-1 accent-blue-600">
+                                <div><div class="font-bold text-slate-900 text-sm">匯入名單</div><div class="text-xs text-slate-500 mt-0.5">自行上傳與匯入指定會員名單 CSV / Excel 檔 (Member ID)</div></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 border-t border-slate-100 pt-5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-slate-800">自訂條件設定 <span class="text-xs font-normal text-slate-400">(1 / 10)</span></span>
+                            <button onclick="openConditionModal()" class="text-xs text-blue-600 font-bold hover:underline flex items-center gap-1">
+                                <i class="fa-solid fa-sliders"></i> 開啟選擇條件庫 (Modal)
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
+                            <div class="grid grid-cols-5 gap-3">
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">條件類別</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700 font-bold"><option>[行為偏好] 瀏覽專刊文章</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">狀態 / 行為條件</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>閱讀停留時間 > 10分鐘</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">加入時間</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>近 30 天內加入</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">時間範圍</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>1 天前加入</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">專刊與行程範疇</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>全部日本/北海道線行程</option></select></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs font-bold text-blue-600 pl-2">
+                            <i class="fa-solid fa-square text-[10px]"></i> 或 (OR)
+                        </div>
+
+                        <div class="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
+                            <div class="grid grid-cols-5 gap-3">
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">條件類別</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700 font-bold"><option>[會員屬性] L.I.O.N 會員等級</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">等級選項</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>🦁 Lion + 👑 Imperial 級</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">加入時間</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>不限時間</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">時間範圍</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>全部會員</option></select></div>
+                                <div><label class="block text-xs font-medium text-slate-500 mb-1">範疇</label><select class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-700"><option>全通路會員庫</option></select></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 pt-2">
+                            <button onclick="openConditionModal()" class="px-4 py-2 border border-blue-500 bg-white text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-50 transition flex items-center gap-1.5 shadow-xs">
+                                <span>而且 (AND)</span><i class="fa-regular fa-clone text-[10px]"></i>
+                            </button>
+                            <button onclick="openConditionModal()" class="px-4 py-2 border border-lion-red bg-white text-lion-red rounded-xl text-xs font-bold hover:bg-red-50 transition flex items-center gap-1.5 shadow-xs">
+                                <span>排除 (NOT)</span><i class="fa-regular fa-clone text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200/80 space-y-4">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                            <div class="text-sm font-bold text-slate-800">受眾人數試算與過濾預覽</div>
+                            <button onclick="calculateAudience()" class="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-slate-800 transition">
+                                <i class="fa-solid fa-rotate text-xs mr-1"></i> 重新執行試算
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-4 text-center">
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                                <div class="text-xs text-slate-400 mb-1">符合條件原始人數</div>
+                                <div class="text-lg font-black text-slate-800 font-mono">24,500 <span class="text-xs font-normal">人</span></div>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                                <div class="text-xs text-slate-400 mb-1">重複名單去重</div>
+                                <div class="text-lg font-black text-amber-600 font-mono">-1,200 <span class="text-xs font-normal">人</span></div>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                                <div class="text-xs text-slate-400 mb-1">系統黑名單過濾</div>
+                                <div class="text-lg font-black text-red-600 font-mono">-850 <span class="text-xs font-normal">人</span></div>
+                            </div>
+                            <div class="bg-red-50 p-3.5 rounded-xl border border-red-200">
+                                <div class="text-xs text-lion-red font-bold mb-1">最終預估發送/閱覽人數</div>
+                                <div class="text-xl font-black text-lion-red font-mono">22,450 <span class="text-xs font-normal">人</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 6. 會員黑名單管理 View (5 筆範例) -->
+            <!-- ========================================== -->
+            <section id="view-blacklist" class="tab-view space-y-6 hidden">
+                <div class="border-b border-slate-200/80 pb-4 flex justify-between items-end">
+                    <div>
+                        <div class="text-xs text-slate-400 mb-1">受眾與數據分析 (Phase 1)</div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">會員黑名單管理</h1>
+                    </div>
+                    <button class="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">+ 新增黑名單 Member ID</button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <table class="w-full text-left text-sm text-slate-700">
+                        <thead class="bg-slate-50/50 border-b border-slate-200/80 text-slate-800 font-bold">
+                            <tr>
+                                <th class="py-3.5 px-4">Member ID</th>
+                                <th class="py-3.5 px-4">會員姓名</th>
+                                <th class="py-3.5 px-4">加入黑名單原因</th>
+                                <th class="py-3.5 px-4">建立時間</th>
+                                <th class="py-3.5 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="py-3.5 px-4 font-mono text-xs">M20268881</td>
+                                <td class="py-3.5 px-4 font-bold">陳*明</td>
+                                <td class="py-3.5 px-4 text-slate-500">顧客要求退訂電子專刊與所有推播</td>
+                                <td class="py-3.5 px-4 font-mono text-xs text-slate-400">2026-08-10 11:20</td>
+                                <td class="py-3.5 px-4 text-center"><button class="text-xs text-red-600 hover:underline font-bold">解除黑名單</button></td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 px-4 font-mono text-xs">M20269932</td>
+                                <td class="py-3.5 px-4 font-bold">林*華</td>
+                                <td class="py-3.5 px-4 text-slate-500">系統偵測異常頻繁請求 (測試帳號)</td>
+                                <td class="py-3.5 px-4 font-mono text-xs text-slate-400">2026-09-01 09:45</td>
+                                <td class="py-3.5 px-4 text-center"><button class="text-xs text-red-600 hover:underline font-bold">解除黑名單</button></td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 px-4 font-mono text-xs">M20261104</td>
+                                <td class="py-3.5 px-4 font-bold">張*豪</td>
+                                <td class="py-3.5 px-4 text-slate-500">郵件退信次數過高 (無效 Email)</td>
+                                <td class="py-3.5 px-4 font-mono text-xs text-slate-400">2026-09-15 14:10</td>
+                                <td class="py-3.5 px-4 text-center"><button class="text-xs text-red-600 hover:underline font-bold">解除黑名單</button></td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 px-4 font-mono text-xs">M20263321</td>
+                                <td class="py-3.5 px-4 font-bold">黃*婷</td>
+                                <td class="py-3.5 px-4 text-slate-500">顧客回報重複收到行銷簡訊要求退訂</td>
+                                <td class="py-3.5 px-4 font-mono text-xs text-slate-400">2026-10-02 16:05</td>
+                                <td class="py-3.5 px-4 text-center"><button class="text-xs text-red-600 hover:underline font-bold">解除黑名單</button></td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 px-4 font-mono text-xs">M20265578</td>
+                                <td class="py-3.5 px-4 font-bold">許*安</td>
+                                <td class="py-3.5 px-4 text-slate-500">帳號安全性風險關懷鎖定</td>
+                                <td class="py-3.5 px-4 font-mono text-xs text-slate-400">2026-10-11 08:30</td>
+                                <td class="py-3.5 px-4 text-center"><button class="text-xs text-red-600 hover:underline font-bold">解除黑名單</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-4 py-3 bg-slate-50/50 border-t border-slate-200/80 text-xs text-slate-500 font-medium">共 5 筆</div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 7. 報表數據分析 View (畫滿行銷指標) -->
+            <!-- ========================================== -->
+            <section id="view-analytics" class="tab-view space-y-6 hidden">
+                <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-4 gap-4">
+                    <div>
+                        <div class="text-xs text-slate-400 mb-1">受眾與數據分析 / Phase 2 & Phase 3 數據總覽</div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">專刊數據分析與 AI 自動化導購成效</h1>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-700 shadow-xs">
+                            <i class="fa-regular fa-calendar text-slate-400 mr-2"></i>
+                            <select class="bg-transparent border-none focus:outline-none font-medium">
+                                <option>2026/10/01 – 2026/11/15 (ITF 旅展大發展檔期)</option>
+                                <option>2026/09/01 – 2026/09/30 (雙週刊秋季總回顧)</option>
+                                <option>自訂時間區間...</option>
+                            </select>
+                        </div>
+                        <button onclick="showToast('已開始下載 XLSX 數據分析報表')" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                            <span>匯出 XLSX</span>
+                        </button>
+                        <button onclick="showToast('已開始下載 PDF 營運簡報')" class="bg-slate-900 hover:bg-black text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                            <i class="fa-solid fa-file-pdf text-red-400"></i>
+                            <span>匯出 PDF 簡報</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI 卡片 4 連格 -->
+                <div class="grid grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">專刊累計總瀏覽數</span>
+                            <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">↑ +18.4%</span>
+                        </div>
+                        <div class="text-2xl font-black text-slate-900 font-mono">184,250 <span class="text-xs font-normal text-slate-400">PV</span></div>
+                        <div class="text-[11px] text-slate-500 flex justify-between border-t border-slate-100 pt-2">
+                            <span>獨立不重複讀者 (UV)</span>
+                            <strong class="font-mono text-slate-800">92,120 人</strong>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">深度參與 (Engagement)</span>
+                            <span class="text-[10px] bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded-full border border-amber-200">Dwell & Scroll</span>
+                        </div>
+                        <div class="text-2xl font-black text-amber-600 font-mono">4<span class="text-sm font-normal">m</span> 38<span class="text-sm font-normal">s</span></div>
+                        <div class="text-[11px] text-slate-500 flex justify-between border-t border-slate-100 pt-2">
+                            <span>平均閱讀捲動深度</span>
+                            <strong class="font-mono text-slate-800">84.2%</strong>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">內容帶動預訂營收 (GMV)</span>
+                            <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">直接成單</span>
+                        </div>
+                        <div class="text-2xl font-black text-slate-900 font-mono">NT$ 24.8M</div>
+                        <div class="text-[11px] text-slate-500 flex justify-between border-t border-slate-100 pt-2">
+                            <span>專刊卡片轉換訂單數</span>
+                            <strong class="font-mono text-slate-800">312 筆</strong>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">LiLi AI 隨身管家導購</span>
+                            <span class="text-[10px] bg-red-50 text-lion-red font-bold px-2 py-0.5 rounded-full border border-red-200">Phase 3 AI</span>
+                        </div>
+                        <div class="text-2xl font-black text-lion-red font-mono">1 : 9.4 <span class="text-xs font-normal text-slate-500">(ROI)</span></div>
+                        <div class="text-[11px] text-slate-500 flex justify-between border-t border-slate-100 pt-2">
+                            <span>對話後即時領券轉換率</span>
+                            <strong class="font-mono text-lion-red">38.2%</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 導購漏斗 & L.I.O.N 偏好矩陣 -->
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <div class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-lion-red"></span>
+                                <span>專刊全通路導購轉換漏斗 (Content Conversion Funnel)</span>
+                            </div>
+                            <span class="text-xs text-slate-400">曝光至成單歷程</span>
+                        </div>
+
+                        <div class="space-y-3 text-xs">
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-slate-600 font-medium"><span>1. 專刊文章總曝光 / 瀏覽 (PV)</span><span class="font-mono font-bold text-slate-900">184,250 次 (100%)</span></div>
+                                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden"><div class="bg-slate-800 h-full rounded-full" style="width: 100%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-slate-600 font-medium"><span>2. 深度閱覽 (Dwell Time > 3 分鐘 & 捲動 > 60%)</span><span class="font-mono font-bold text-slate-900">114,970 次 (62.4%)</span></div>
+                                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden"><div class="bg-blue-600 h-full rounded-full" style="width: 62.4%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-slate-600 font-medium"><span>3. B2C 預訂行程/票券卡片點擊</span><span class="font-mono font-bold text-slate-900">45,690 次 (24.8%)</span></div>
+                                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden"><div class="bg-amber-500 h-full rounded-full" style="width: 24.8%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-slate-600 font-medium"><span>4. 喚起 LiLi AI 管家諮詢並領取專屬優惠券</span><span class="font-mono font-bold text-slate-900">17,500 次 (9.5%)</span></div>
+                                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden"><div class="bg-purple-600 h-full rounded-full" style="width: 9.5%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-lion-red font-bold"><span>5. 完成 B2C 行程/機酒下單與付款</span><span class="font-mono text-sm">312 筆訂單 (3.2%)</span></div>
+                                <div class="w-full bg-red-100 h-3.5 rounded-full overflow-hidden"><div class="bg-lion-red h-full rounded-full" style="width: 3.2%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <div class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <span>L.I.O.N 會員等級閱讀偏好</span>
+                            </div>
+                            <span class="text-xs text-amber-600 font-bold">受眾分群交叉比對</span>
+                        </div>
+
+                        <div class="space-y-4 text-xs">
+                            <div class="p-3 bg-amber-50/60 border border-amber-200/80 rounded-xl space-y-1.5">
+                                <div class="flex justify-between items-center"><span class="font-bold text-amber-900">🦁 Lion (最高尊榮級)</span><span class="font-mono font-bold text-amber-800">偏好：極光破冰船 / 鳴日號</span></div>
+                                <div class="text-[11px] text-slate-500">平均閱讀時間: <strong class="text-slate-800 font-mono">6m 12s</strong> | 卡片點擊率: <strong class="text-emerald-600 font-mono">42.1%</strong></div>
+                            </div>
+                            <div class="p-3 bg-purple-50/60 border border-purple-200/80 rounded-xl space-y-1.5">
+                                <div class="flex justify-between items-center"><span class="font-bold text-purple-900">👑 Imperial (極致奢華級)</span><span class="font-mono font-bold text-purple-800">偏好：北海道賞楓 / 星野旅宿</span></div>
+                                <div class="text-[11px] text-slate-500">平均閱讀時間: <strong class="text-slate-800 font-mono">5m 05s</strong> | 住宿預訂率: <strong class="text-emerald-600 font-mono">31.8%</strong></div>
+                            </div>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                                <div class="flex justify-between items-center"><span class="font-bold text-slate-800">Omni & Nova (風格/新銳會員)</span><span class="font-mono text-slate-600">偏好：行前準備包 / 自由行票券</span></div>
+                                <div class="text-[11px] text-slate-500">平均閱讀時間: <strong class="text-slate-800 font-mono">2m 45s</strong> | 票券下載率: <strong class="text-emerald-600 font-mono">28.4%</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 專刊文章導購效益 Top 5 表格 -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden space-y-3">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200/80 flex justify-between items-center">
+                        <div class="font-bold text-sm text-slate-900">當期專刊文章導購效益排行榜 (Top 5 Content Performance)</div>
+                        <span class="text-xs text-slate-400">依據帶動預訂金額 (GMV) 排序</span>
+                    </div>
+
+                    <table class="w-full text-left text-xs text-slate-800">
+                        <thead class="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-3 px-4 w-12 text-center">排名</th>
+                                <th class="py-3 px-4">文章名稱</th>
+                                <th class="py-3 px-4">專欄分類</th>
+                                <th class="py-3 px-4">總瀏覽 (PV)</th>
+                                <th class="py-3 px-4">平均停留 (Dwell)</th>
+                                <th class="py-3 px-4">卡片點擊率</th>
+                                <th class="py-3 px-4">轉換率 (CVR)</th>
+                                <th class="py-3 px-4 text-right">帶動營收 (GMV)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-4 text-center font-bold text-lion-red">01</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">【極致極光】破冰船與極光玻璃木屋 12 天全紀錄</td>
+                                <td class="py-3 px-4"><span class="bg-red-50 text-lion-red px-2 py-0.5 rounded font-bold">02 深度特企</span></td>
+                                <td class="py-3 px-4 font-mono">48,200</td>
+                                <td class="py-3 px-4 font-mono text-amber-600 font-bold">6m 15s</td>
+                                <td class="py-3 px-4 font-mono">31.4%</td>
+                                <td class="py-3 px-4 font-mono text-emerald-600 font-bold">4.2%</td>
+                                <td class="py-3 px-4 font-mono font-bold text-right text-slate-900">NT$ 11,200,000</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-4 text-center font-bold text-slate-700">02</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">帶爸媽去北海道：三代同堂不累秋楓秘境指南</td>
+                                <td class="py-3 px-4"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-bold">01 封面主題</span></td>
+                                <td class="py-3 px-4 font-mono">52,100</td>
+                                <td class="py-3 px-4 font-mono text-amber-600">4m 50s</td>
+                                <td class="py-3 px-4 font-mono">28.6%</td>
+                                <td class="py-3 px-4 font-mono text-emerald-600 font-bold">3.8%</td>
+                                <td class="py-3 px-4 font-mono font-bold text-right text-slate-900">NT$ 6,800,000</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-4 text-center font-bold text-slate-700">03</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">【鳴日號】頂級鐵道美學：縱谷四季奢華慢行</td>
+                                <td class="py-3 px-4"><span class="bg-amber-50 text-amber-800 px-2 py-0.5 rounded font-bold">06 會員專屬</span></td>
+                                <td class="py-3 px-4 font-mono">18,500</td>
+                                <td class="py-3 px-4 font-mono text-amber-600 font-bold">5m 30s</td>
+                                <td class="py-3 px-4 font-mono">35.2%</td>
+                                <td class="py-3 px-4 font-mono text-emerald-600 font-bold">5.1%</td>
+                                <td class="py-3 px-4 font-mono font-bold text-right text-slate-900">NT$ 4,500,000</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-4 text-center font-bold text-slate-500">04</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">【風格選品】嚴選星野集團星級旅宿 獨家限量體驗</td>
+                                <td class="py-3 px-4"><span class="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold">04 風格選品</span></td>
+                                <td class="py-3 px-4 font-mono">22,400</td>
+                                <td class="py-3 px-4 font-mono text-amber-600">3m 40s</td>
+                                <td class="py-3 px-4 font-mono">22.1%</td>
+                                <td class="py-3 px-4 font-mono text-emerald-600 font-bold">2.9%</td>
+                                <td class="py-3 px-4 font-mono font-bold text-right text-slate-900">NT$ 1,850,000</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-4 text-center font-bold text-slate-500">05</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">達人帶路：隱藏版關西古都私房賞楓小徑</td>
+                                <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">03 達人專欄</span></td>
+                                <td class="py-3 px-4 font-mono">43,050</td>
+                                <td class="py-3 px-4 font-mono text-amber-600">3m 10s</td>
+                                <td class="py-3 px-4 font-mono">18.5%</td>
+                                <td class="py-3 px-4 font-mono text-emerald-600 font-bold">1.8%</td>
+                                <td class="py-3 px-4 font-mono font-bold text-right text-slate-900">NT$ 500,000</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 8. 帳號權限管理 — 列表頁 View (5 筆範例) -->
+            <!-- ========================================== -->
+            <section id="view-accounts-list" class="tab-view space-y-3 hidden">
+                <div class="border-b border-slate-200/80 pb-3">
+                    <div class="text-xs text-slate-400 mb-1">系統設定 &gt; 管理員權限設定</div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">管理員權限設定</h1>
+                </div>
+
+                <div class="bg-white rounded-md border border-slate-300/80 shadow-xs overflow-hidden">
+                    <div class="bg-[#f4f5f7] px-6 py-6 border-b border-slate-200/80 flex justify-end items-center">
+                        <button onclick="openAccountsEditor()" class="bg-[#ff9800] hover:bg-amber-600 text-white text-sm font-medium px-4 py-1.5 rounded transition shadow-xs">
+                            新增管理員
+                        </button>
+                    </div>
+
+                    <table class="w-full text-left text-sm text-slate-800">
+                        <thead class="bg-[#f4f5f7] border-b border-slate-200/80 text-slate-700 font-medium">
+                            <tr>
+                                <th class="py-3 px-6">帳號</th>
+                                <th class="py-3 px-6">姓名</th>
+                                <th class="py-3 px-6">Email</th>
+                                <th class="py-3 px-6">權限等級</th>
+                                <th class="py-3 px-6">最後登入</th>
+                                <th class="py-3 px-6">狀態</th>
+                                <th class="py-3 px-6 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100 bg-white">
+                            <!-- JS 動態渲染 5 筆資料 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pt-1 text-xs text-slate-500 font-medium">
+                    共 <span id="admin-count">5</span> 筆
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 9. 帳號權限管理 — 新增/編輯表單 View -->
+            <!-- ========================================== -->
+            <section id="view-accounts-editor" class="tab-view space-y-6 hidden">
+                <div class="flex justify-between items-center border-b border-slate-200/80 pb-4">
+                    <div>
+                        <div class="text-xs text-slate-400 mb-1">系統設定 &gt; 管理員權限設定</div>
+                        <h1 id="accounts-editor-title-display" class="text-xl font-bold text-slate-900 tracking-tight">系統管理員 新增管理員</h1>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-8">
+                    <!-- 基本資料 -->
+                    <div class="space-y-4">
+                        <h2 class="text-xs font-bold text-slate-800 border-l-4 border-amber-500 pl-2.5 uppercase tracking-wider">基本資料</h2>
+                        <div class="grid grid-cols-5 gap-4">
+                            <div><label class="block text-sm font-medium text-slate-600 mb-1.5">帳號</label><input id="acc-username" type="text" placeholder="例如：Lion_CRM" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none"></div>
+                            <div><label class="block text-sm font-medium text-slate-600 mb-1.5">姓名</label><input id="acc-name" type="text" placeholder="例如：雄獅CRM營運" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none"></div>
+                            <div><label class="block text-sm font-medium text-slate-600 mb-1.5">Email</label><input id="acc-email" type="email" placeholder="例如：crm@liontravel.com" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none"></div>
+                            <div><label class="block text-sm font-medium text-slate-600 mb-1.5">密碼</label><input id="acc-password" type="password" placeholder="請輸入密碼" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none"></div>
+                            <div><label class="block text-sm font-medium text-slate-600 mb-1.5">確認密碼</label><input type="password" placeholder="請再次輸入密碼" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-sm focus:outline-none"></div>
+                        </div>
+                    </div>
+
+                    <!-- 權限等級 -->
+                    <div class="space-y-3">
+                        <label class="block text-sm font-medium text-slate-600">權限等級</label>
+                        <div class="flex items-center gap-6 text-sm text-slate-800">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="acc-level" id="level-sys" value="系統管理員" class="accent-amber-500"> 系統管理員 (擁有全部模組存取權)
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer font-bold">
+                                <input type="radio" name="acc-level" id="level-general" value="一般管理員" checked class="accent-amber-500"> 一般管理員 (依下方勾選開放權限)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 功能模組勾選列 -->
+                    <div class="space-y-4 border-t border-slate-100 pt-6">
+                        <div class="flex justify-between items-center">
+                            <label class="block text-sm font-bold text-slate-800">開放左側功能單元權限 (勾選開放)</label>
+                            <span class="text-xs text-slate-400">勾選後，該使用者登入即可在左側選單看到並操作對應模組</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-6 bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
+                            <div class="space-y-3 bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs">
+                                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-2">專刊內容營運</div>
+                                <div class="space-y-2.5 text-sm text-slate-800">
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-article" checked class="accent-amber-500 rounded"> 專刊文章管理</label>
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-category" checked class="accent-amber-500 rounded"> 專刊欄目分類</label>
+                                </div>
+                            </div>
+                            <div class="space-y-3 bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs">
+                                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-2">受眾與數據分析</div>
+                                <div class="space-y-2.5 text-sm text-slate-800">
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-audience" checked class="accent-amber-500 rounded"> 會員受眾管理</label>
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-blacklist" class="accent-amber-500 rounded"> 會員黑名單管理</label>
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-analytics" checked class="accent-amber-500 rounded"> 報表數據分析</label>
+                                </div>
+                            </div>
+                            <div class="space-y-3 bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs">
+                                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-2">系統安全設定</div>
+                                <div class="space-y-2.5 text-sm text-slate-800">
+                                    <label class="flex items-center gap-2 cursor-pointer font-medium hover:text-lion-red transition"><input type="checkbox" id="perm-accounts" class="accent-amber-500 rounded"> 帳號權限管理</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 帳號狀態 -->
+                    <div class="space-y-3">
+                        <label class="block text-sm font-medium text-slate-600">帳號狀態</label>
+                        <div class="flex items-center gap-6 text-sm text-slate-800">
+                            <label class="flex items-center gap-2 cursor-pointer font-bold text-emerald-600"><input type="radio" name="acc-status" value="啟用" checked class="accent-emerald-600"> 啟用</label>
+                            <label class="flex items-center gap-2 cursor-pointer text-slate-500"><input type="radio" name="acc-status" value="停用" class="accent-slate-500"> 停用</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3 pt-4">
+                    <button onclick="closeAccountsEditor()" class="px-6 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-sm font-bold">取消</button>
+                    <button onclick="saveAccountsEditor()" class="px-8 py-2.5 bg-amber-500 text-white rounded-xl text-sm font-bold">儲存權限設定</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- 🎛️ 選擇條件彈窗 Modal -->
+    <!-- ========================================== -->
+    <div id="modal-condition-picker" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-900">選擇條件庫</h3>
+                <button onclick="closeConditionModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="px-6 py-3 border-b border-slate-100 bg-slate-50/50">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" placeholder="輸入關鍵字搜尋條件..." class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <div class="flex flex-1 overflow-hidden">
+                <div class="w-56 bg-slate-50 border-r border-slate-200 p-2 space-y-1 text-sm font-medium custom-scrollbar overflow-y-auto">
+                    <button class="w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center text-slate-600 hover:bg-slate-200"><span>🪄 智慧名單</span> <span class="text-slate-400 text-xs">(2)</span></button>
+                    <button class="w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center text-slate-600 hover:bg-slate-200"><span>會員屬性</span> <span class="text-slate-400 text-xs">(20)</span></button>
+                    <button class="w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center bg-blue-50 text-blue-600 font-bold border border-blue-200"><span>行為偏好</span> <span class="text-blue-600 text-xs">(5)</span></button>
+                    <button class="w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center text-slate-600 hover:bg-slate-200"><span>消費屬性</span> <span class="text-slate-400 text-xs">(3)</span></button>
+                </div>
+                <div class="flex-1 p-6 space-y-6 custom-scrollbar overflow-y-auto">
+                    <div>
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">行為偏好 (5)</div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="selectCondition('加入購物車未結帳')" class="p-3.5 bg-blue-50 border border-blue-300 text-blue-900 rounded-xl text-left text-sm font-bold hover:bg-blue-100 transition">行程加入購物車未結帳</button>
+                            <button onclick="selectCondition('專刊瀏覽 > 10 分鐘')" class="p-3.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-left text-sm font-medium hover:bg-slate-50 transition">專刊瀏覽停留 > 10 分鐘</button>
+                            <button onclick="selectCondition('近期多次收藏北海道專刊')" class="p-3.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-left text-sm font-medium hover:bg-slate-50 transition">近期多次收藏北海道專刊</button>
+                            <button onclick="selectCondition('LiLi AI 對話次數 > 3 次')" class="p-3.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-left text-sm font-medium hover:bg-slate-50 transition">LiLi AI 對話次數 > 3 次</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+                <button onclick="closeConditionModal()" class="px-5 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-100 transition">取消</button>
+                <button onclick="closeConditionModal()" class="px-6 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition">確認套用條件</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JavaScript 控制邏輯 -->
+    <script>
+        // 5 筆管理員帳號範例資料
+        let adminData = [
+            { account: 'joseph', name: 'Joseph', email: 'joseph@liontravel.com', level: '系統管理員', lastLogin: '2026-07-21 15:02', status: '啟用' },
+            { account: 'Sourcespace', name: 'SS', email: 'ss_admin@liontravel.com', level: '系統管理員', lastLogin: '2026-07-21 15:05', status: '啟用' },
+            { account: 'Lion_CRM', name: '雄獅CRM營運', email: 'crm@liontravel.com', level: '一般管理員 (部分權限)', lastLogin: '2026-07-22 10:14', status: '啟用' },
+            { account: 'XinMedia_Editor', name: '欣傳媒主編', email: 'editor@xinmedia.com', level: '一般管理員 (內容權限)', lastLogin: '2026-07-20 09:12', status: '啟用' },
+            { account: 'Lion_Marketing', name: '雄獅行銷部', email: 'marketing@liontravel.com', level: '一般管理員 (受眾權限)', lastLogin: '2026-07-18 17:40', status: '啟用' }
+        ];
+
+        let editingAdminIndex = -1;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            renderAdminTable();
+            // 預設切換至專刊欄目分類
+            switchTab('category');
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-lion-red', 'text-white', 'shadow-sm', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-medium', 'hover:bg-slate-800', 'hover:text-white');
+            });
+
+            const targetView = document.getElementById(`view-${tabId}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-400', 'font-medium', 'hover:bg-slate-800');
+                activeNav.classList.add('bg-lion-red', 'text-white', 'shadow-sm', 'font-bold');
+            }
+        }
+
+        // 文章編輯器
+        function openArticleEditor(title = '') {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-article-editor').classList.remove('hidden');
+            
+            const displayTitle = document.getElementById('article-editor-title-display');
+            const breadcrumbTitle = document.getElementById('breadcrumb-editor-title');
+            const fieldTitle = document.getElementById('field-article-title');
+
+            if (title) {
+                displayTitle.innerText = `編輯文章`;
+                breadcrumbTitle.innerText = `編輯文章`;
+                fieldTitle.value = title;
+            } else {
+                displayTitle.innerText = `新增文章`;
+                breadcrumbTitle.innerText = `新增文章`;
+                fieldTitle.value = '';
+            }
+        }
+        function closeArticleEditor() { switchTab('article-list'); }
+        function saveArticleEditor() { showToast('專刊文章已成功儲存！'); switchTab('article-list'); }
+
+        // 分類編輯器 (比對 image_68b67f.png)
+        function openCategoryEditor(name = '') {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-category-editor').classList.remove('hidden');
+
+            const displayTitle = document.getElementById('category-editor-title-display');
+            const breadcrumbTitle = document.getElementById('breadcrumb-category-editor-title');
+            const fieldName = document.getElementById('field-category-name');
+
+            if (name) {
+                displayTitle.innerText = `編輯分類`;
+                breadcrumbTitle.innerText = `編輯分類`;
+                fieldName.value = name;
+            } else {
+                displayTitle.innerText = `新增分類`;
+                breadcrumbTitle.innerText = `新增分類`;
+                fieldName.value = '';
+            }
+        }
+        function closeCategoryEditor() { switchTab('category'); }
+        function saveCategoryEditor() { showToast('專刊欄目分類已成功儲存！'); switchTab('category'); }
+
+        // 受眾編輯器
+        function openAudienceEditor(name = '') {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-audience-editor').classList.remove('hidden');
+
+            const titleDisplay = document.getElementById('audience-editor-title-display');
+            const fieldName = document.getElementById('field-audience-name');
+
+            if (name) {
+                titleDisplay.innerText = `編輯受眾條件：${name}`;
+                fieldName.value = name;
+            } else {
+                titleDisplay.innerText = '新增受眾條件';
+                fieldName.value = '';
+            }
+        }
+        function closeAudienceEditor() { switchTab('audience-list'); }
+        function saveAudienceEditor() { showToast('受眾條件設定已成功儲存！'); switchTab('audience-list'); }
+
+        // Modal 控制
+        function openConditionModal() { document.getElementById('modal-condition-picker').classList.remove('hidden'); }
+        function closeConditionModal() { document.getElementById('modal-condition-picker').classList.add('hidden'); }
+        function selectCondition(condName) { showToast(`已新增條件：${condName}`); closeConditionModal(); }
+        function calculateAudience() { showToast('受眾人數試算完成！已自動扣除重複名單與黑名單。'); }
+
+        // 管理員表格渲染 (5 筆)
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            
+            adminData.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 font-mono text-sm text-slate-900">${item.account}</td>
+                    <td class="py-3.5 px-6 font-normal text-slate-900">${item.name}</td>
+                    <td class="py-3.5 px-6 text-slate-600 text-sm">${item.email}</td>
+                    <td class="py-3.5 px-6 text-sm"><span class="${item.level.includes('系統') ? 'font-bold text-slate-900' : 'text-slate-600'}">${item.level}</span></td>
+                    <td class="py-3.5 px-6 font-mono text-slate-500 text-xs">${item.lastLogin}</td>
+                    <td class="py-3.5 px-6 text-sm"><span class="${item.status === '啟用' ? 'text-emerald-600 font-bold' : 'text-slate-400'}">${item.status}</span></td>
+                    <td class="py-3.5 px-6 text-center">
+                        <button onclick="openAccountsEditor(${index})" class="bg-[#111] text-white hover:bg-black px-3.5 py-1 rounded text-xs transition">編輯</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('admin-count').innerText = adminData.length;
+        }
+
+        function openAccountsEditor(index = -1) {
+            editingAdminIndex = index;
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-accounts-editor').classList.remove('hidden');
+
+            const titleDisplay = document.getElementById('accounts-editor-title-display');
+
+            if (index >= 0) {
+                const item = adminData[index];
+                titleDisplay.innerText = `系統管理員 編輯管理員權限：${item.name}`;
+                document.getElementById('acc-username').value = item.account;
+                document.getElementById('acc-name').value = item.name;
+                document.getElementById('acc-email').value = item.email;
+            } else {
+                titleDisplay.innerText = '系統管理員 新增管理員';
+                document.getElementById('acc-username').value = '';
+                document.getElementById('acc-name').value = '';
+                document.getElementById('acc-email').value = '';
+            }
+        }
+
+        function closeAccountsEditor() { switchTab('accounts-list'); }
+
+        function saveAccountsEditor() {
+            const acc = document.getElementById('acc-username').value || 'Lion_User';
+            const name = document.getElementById('acc-name').value || '新管理員';
+            const email = document.getElementById('acc-email').value || 'user@liontravel.com';
+
+            if (editingAdminIndex >= 0) {
+                adminData[editingAdminIndex].account = acc;
+                adminData[editingAdminIndex].name = name;
+                adminData[editingAdminIndex].email = email;
+                showToast('管理員權限設定已更新！');
+            } else {
+                adminData.push({ account: acc, name: name, email: email, level: '一般管理員 (部分權限)', lastLogin: '-', status: '啟用' });
+                showToast('已成功建立新管理員帳號！');
+            }
+
+            renderAdminTable();
+            switchTab('accounts-list');
+        }
+
+        // Toast 訊息彈窗
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('translate-y-[-150%]', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-150%]', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
